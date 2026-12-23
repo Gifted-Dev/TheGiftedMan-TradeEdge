@@ -1285,7 +1285,7 @@ function advanceAntiMartingale(state, outcome, balance, settings, mode) {
     return { streak: 0, nextStake: base };
   }
   const multiplier = getAmMultiplierForMode(settings, mode); // clamped to 1.2x-1.5x
-  const ceilingPct = settings?.[`amCeilingPct${mode}`] ?? 20;
+  const ceilingPct = getAmCeilingPctForMode(settings, mode);
   const ceiling = balance * (ceilingPct / 100);
   const escalated = Math.max(1, Math.round(Math.min(state.nextStake * multiplier, ceiling) * 100) / 100);
   return { streak: state.streak + 1, nextStake: escalated };
@@ -1322,13 +1322,13 @@ function amStakeReasoning(session, balance, settings, mode) {
 // 60-minute cap is fixed, not user-configurable — unlike Trade Management's
 // per-style duration, which only ever informs the (non-ending) countdown UI.
 const ESCALATING_TIME_LIMIT_MS = 60 * 60000;
-function checkAntiMartingaleSessionEnd(session, mode, settings, now = Date.now()) {
+export function checkAntiMartingaleSessionEnd(session, mode, settings, now = Date.now()) {
   if (!session?.isActive) return null;
   if (getMoneyMgmtStyleForMode(settings, mode) !== 'ANTI_MARTINGALE') return null;
   const startBal = session.startBalance;
   const pnlPct = startBal ? (session.sPnl / startBal) * 100 : 0;
-  const profitTarget = settings?.[`amProfitTargetPct${mode}`] ?? 10;
-  const lossTarget = settings?.[`amLossTargetPct${mode}`] ?? 10;
+  const profitTarget = getAmProfitTargetPctForMode(settings, mode);
+  const lossTarget = getAmLossTargetPctForMode(settings, mode);
   if (pnlPct >= profitTarget) return 'AM_PROFIT_TARGET';
   if (pnlPct <= -Math.abs(lossTarget)) return 'AM_LOSS_TARGET';
   if (session.trades >= getAmMaxTradesForMode(settings, mode)) return 'AM_MAX_TRADES';
